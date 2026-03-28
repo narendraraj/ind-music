@@ -52,3 +52,16 @@ Before writing code, these issues should be opened via the `.github/ISSUE_TEMPLA
 12. **Automation & roles**
     - Summary: Scripts or GitHub Actions that emulate planner/manager/developer/tester behaviors (status reports, test runs, issue updates).
     - Acceptance: At least one script/action exists per role and is referenced in docs.
+
+## Phase 3 — TDD & UI polish (next)
+13. **Ingestion ranking tests**
+    - Summary: Extend pytest fixtures to cover confidence thresholds, metadata updates, and simulated crawler/AI corrections.
+    - Acceptance: Tests fail until ranking stubs exist, then pass with coverage reported.
+
+14. **Dashboard interaction upgrades**
+    - Summary: Enhance the Tailwind/Alpine dashboard with a missing-metadata detail panel, confidence badges, and a lightweight audio preview/player component.
+    - Acceptance: Template + Alpine logic render the new controls, and UI tests cover their presence.
+
+15. **Automation & CI enforcement**
+    - Summary: Add Makefile/GitHub Action steps that run `coverage run -m pytest` on every push/PR, enforcing the ≥50% threshold.
+    - Acceptance: CI artifacts show coverage, and future PRs gate on the target.

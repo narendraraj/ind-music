@@ -59,6 +59,12 @@
 - Create scripts to act as roles (planner, developer, tester) by generating TODO lists, running tests, or posting statuses (e.g., `scripts/plan.sh`, `scripts/test.sh`).
 - Use GitHub issues/automations to assign each role an owner and track progress.
 
+## Current status
+- Django 5.2 + PostgreSQL 14 + Celery stack bootstrapped in Docker; `docker compose up --build` builds the images, `migrate`/`ingest_music` populate the Postgres schema, and the ingestion command now sanitizes MP3 tags without crashing.
+- Dashboard view renders live `Song` data with language stats, stat tiles, and Alpine-powered missing-tag toggles; the template gracefully handles absent data and is wired to the placeholder `music/` folder.
+- Pytest suite covers models, ingestion command, and the dashboard view; `docker compose run web coverage run -m pytest` now runs inside the container and produces coverage output (no more “no tests ran”).
+- New UI + TDD effort is focused on ingestion/ranking tests, UI interactions (missing-tag panel + audio preview), and automation around coverage/CI.
+
 ## Issue backlog (draft)
 1. **Document metadata strategy** (`issue/metadata-keylist`)
    - Record MP3 tag patterns, identify Indian-specific metadata keys (language, composer, lyricist, era, mood, film vs devotional), and decide how to interpret or normalize them.
