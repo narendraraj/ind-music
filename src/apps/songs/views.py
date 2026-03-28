@@ -51,21 +51,10 @@ def dashboard_view(request):
     confirmed_count = sum(1 for song in all_songs if song.metadata_status == MetadataStatus.CONFIRMED)
     queued_count = sum(1 for song in all_songs if song.metadata_status == MetadataStatus.QUEUED)
 
-    from collections import Counter
-
     language_counter = Counter(song.language.name if song.language else "Unknown" for song in all_songs)
     language_stats = [
         {"language": name, "count": count}
         for name, count in language_counter.most_common(4)
-    ]
-    if not language_stats:
-        language_stats = [{"language": "Not set", "count": 0}]
-*** End Patch    language_stats = [
-        {
-            "language": entry["language__name"] or "Unknown",
-            "count": entry["count"],
-        }
-        for entry in language_breakdown[:4]
     ]
     if not language_stats:
         language_stats = [{"language": "Not set", "count": 0}]
