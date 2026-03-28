@@ -2,6 +2,11 @@
 
 ## Summary
 - **Goal:** Build a Django 5.5 LTS-powered catalog for Indian movie MP3s with clean metadata, Celery-backed ingestion, and a Tailwind/Alpine.js dashboard inspired by Spotify’s cards/tiles.
+
+## Workspace layout
+- The Django project lives in a directory named `src/` at the repository root (no extra nested `src` folders). Django apps live under `src/apps/` (or similar) and each app owns its templates, static/JS assets, and Tailwind components to keep concerns isolated.
+- JavaScript (Alpine.js or small JS modules) and template files belong to the app they serve—shop the app’s `templates/<app>/` and `static/<app>/` directories. This keeps thanks limited to relevant contexts and aids future per-app bundling.
+- Docker, Docker Compose, and the PostgreSQL/Celery services are defined at repo root so the entire stack can boot from `docker-compose up` (install Docker & Compose if not already on your machine).
 - **Phase 1 (current focus):** Document the domain, map the metadata keys, and design a Django data model plus ingestion scaffolding that can read the files under `/home/clawdbot/nas/dev/ind-music/music`. No code runs until the plan and issue backlog are agreed.
 - **Future phases:** Metadata enrichment (MusicBrainz/Wikipedia crawler), AI-assisted ranking/correction workflows, audio->wav+transcription pipeline, searching by transcripts, tagging the MP3 files themselves, player UI, and automation of roles (planner/manager/developer/tester) in CI/automation scripts. These phases will include staged updates where initial metadata captures inform bulk updates, followed by human-in-the-loop verification and automated crawling.
 
