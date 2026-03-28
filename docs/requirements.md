@@ -1,7 +1,7 @@
 # Requirements for ind-music
 
 ## Objective
-Capture clean, rich metadata for Indian movie MP3s, expose it via a Django 5.5 LTS web app, and present a dashboard-driven experience with Tailwind + Alpine.js. Automate ingestion, corrections, and playback preparation while keeping the workflow reproducible via Docker + Celery.
+Capture clean, rich metadata for Indian movie MP3s, expose it via a Django 5.2 LTS web app, and present a dashboard-driven experience with Tailwind + Alpine.js. Automate ingestion, corrections, and playback preparation while keeping the workflow reproducible via Docker + Celery.
 
 ## Functional requirements
 1. **Metadata ingestion (Phase 1):** Read every MP3 and LRC in `music/`, capture embedded tags, normalize keys, and store placeholders for missing values. Track file paths, confidence levels, and cover art availability (use embedded art if present, placeholders otherwise).

@@ -1,7 +1,7 @@
 # ind-music project plan
 
 ## Summary
-- **Goal:** Build a Django 5.5 LTS-powered catalog for Indian movie MP3s with clean metadata, Celery-backed ingestion, and a Tailwind/Alpine.js dashboard inspired by Spotify’s cards/tiles.
+- **Goal:** Build a Django 5.2 LTS-powered catalog for Indian movie MP3s with clean metadata, Celery-backed ingestion, and a Tailwind/Alpine.js dashboard inspired by Spotify’s cards/tiles.
 
 ## Workspace layout
 - The Django project lives in a directory named `src/` at the repository root (no extra nested `src` folders). Django apps live under `src/apps/` (or similar) and each app owns its templates, static/JS assets, and Tailwind components to keep concerns isolated.
