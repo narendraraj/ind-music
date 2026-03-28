@@ -2,12 +2,12 @@
 
 ## Summary
 - **Goal:** Build a Django 5.5 LTS-powered catalog for Indian movie MP3s with clean metadata, Celery-backed ingestion, and a Tailwind/Alpine.js dashboard inspired by Spotify’s cards/tiles.
-- **Phase 1 (current focus):** Document the domain, map the metadata keys, and design a Django data model plus ingestion scaffolding that can read the existing test files under `/home/clawdbot/nas/dev/music`. No code runs until the plan and issue backlog are agreed.
-- **Future phases:** Metadata enrichment (MusicBrainz/Wikipedia crawler), audio->wav+transcription pipeline, searching by transcript, player UI, and automation of roles (planner/manager/developer/tester) in CI/automation scripts.
+- **Phase 1 (current focus):** Document the domain, map the metadata keys, and design a Django data model plus ingestion scaffolding that can read the files under `/home/clawdbot/nas/dev/ind-music/music`. No code runs until the plan and issue backlog are agreed.
+- **Future phases:** Metadata enrichment (MusicBrainz/Wikipedia crawler), AI-assisted ranking/correction workflows, audio->wav+transcription pipeline, searching by transcripts, tagging the MP3 files themselves, player UI, and automation of roles (planner/manager/developer/tester) in CI/automation scripts. These phases will include staged updates where initial metadata captures inform bulk updates, followed by human-in-the-loop verification and automated crawling.
 
 ## Resources & Assumptions
 - **Repository:** `git@github.com:narendraraj/ind-music.git` (cloned via HTTPS as the workspace will eventually mirror this). Working directory: `/home/clawdbot/nas/dev/ind-music`.
-- **Sample data:** `~/nas/dev/music/` contains MP3 + LRC files for Indian movie songs; tags are inaccurate and need normalization.
+- **Sample data:** `~/nas/dev/ind-music/music/` contains MP3 + LRC files for Indian movie songs (moved in-repo so the ingestion command can scan relative paths); tags are inaccurate and need normalization.
 - **Stack:** Django 5.5, PostgreSQL 13 (dockerized), Celery for background bulk ingestion, Tailwind CSS + Alpine.js for the dashboard, Pytest + Coverage (≥50%) for TDD.
 - **Automation:** GitHub issues + issue templates (under `.github/ISSUE_TEMPLATE`), Docker Compose for services, and `.github/workflows` for CI.
 
@@ -27,13 +27,13 @@
 - Track normalized `genre` vs. `subgenre` (e.g., playback singer vs. composer) for filtering in the UI.
 
 ### Ingestion pipeline
-- Phase 1: local ingestion job (management command + Celery task stub) that walks `/home/clawdbot/nas/dev/music`, collects file names + basic tags, notes which keys are absent, and persists placeholder rows keyed by file path.
-- Phase 2: convert MP3→WAV/transcription + metadata crawler for MusicBrainz/Wikipedia; track `status` fields to mark readiness for UI/Player.
+- Phase 1: local ingestion job (management command + Celery task stub) that walks `/home/clawdbot/nas/dev/ind-music/music`, collects file names + basic tags, notes which keys are absent, and persists placeholder rows keyed by file path.
+- Phase 2: AI-assisted ranking/correction workflow that reprocesses files, updates the database with confirmed metadata, and writes sanitized tags back to the MP3 files. This includes crawler data (MusicBrainz/Wikipedia), transcript search results, and human-in-the-loop verification when confidence is low. The ingestion job should be idempotent so multiple passes are safe.
 - Use Celery (`app.tasks.ingest_mp3s`) to allow future bulk jobs for larger data sets, even though Phase 1 will just scan the test directory.
 
 ### Frontend & Experience
 - Base Django template(s) augmented with Alpine.js + Tailwind CSS.
-- Dashboard with card/tile layout similar to Spotify (artist/album cards with cover art, playing cues, and metadata tiles).
+- Dashboard with card/tile layout similar to Spotify (artist/album cards with cover art, playing cues, and metadata tiles). Cover art should default to artwork embedded in the MP3; if missing, fall back to a placeholder so the UI never looks empty.
 - Each card shows title, artist, movie, genre, and a clipped description; a details section lists composers/singers/mood with clickable chips.
 - Provide a “Library” grid, a “Now Exploring” spotlight card, and a metadata inspector panel for individual songs.
 - Later: integrate a lightweight audio player component (HTML5 + JS) and filtering/search tied to Django views.
@@ -56,8 +56,8 @@
 
 ## Issue backlog (draft)
 1. **Document metadata strategy** (`issue/metadata-keylist`)
-   - Record MP3 tag patterns, identify Indian-specific metadata keys, and decide how to interpret them.
-   - Output: a Markdown file with key/value maps and a `MetadataField` schema proposal.
+   - Record MP3 tag patterns, identify Indian-specific metadata keys (language, composer, lyricist, era, mood, film vs devotional), and decide how to interpret or normalize them.
+   - Output: a Markdown file with key/value maps and a `MetadataField` schema proposal, plus notes on how Phase 1 vs Phase 2 data flows will work.
    - Acceptance: file exists, reviewed, and referenced in later implementation.
 
 2. **Bootstrap Django + PostgreSQL/Celery stack** (`issue/bootstrap-stack`)
@@ -68,28 +68,33 @@
    - Implement Django models for Song, Artist, Movie, Composer, Language, Genre, plus flexible key/value table.
    - Acceptance: models cover metadata needs, migrations created, admin displays records.
 
-4. **Build MP3 ingestion scaffold** (`issue/ingest-mp3-files`)
-   - Management command/Celery task reads `/home/clawdbot/nas/dev/music`, records each file in DB with raw filename and missing keys.
-   - Acceptance: running the command populates placeholder rows, logs missing metadata keys, and can be re-run safely.
+4. **Phase 1 ingestion: capture existing tags** (`issue/ingest-mp3-files`)
+   - Management command/Celery task reads `/home/clawdbot/nas/dev/ind-music/music`, records each file in DB with raw filename, embedded tags, and missing keys.
+   - Acceptance: running the command populates placeholder rows, logs missing metadata keys, is safe to rerun, and prepares the data for ranking.
 
-5. **Setup dashboard shell** (`issue/dashboard-shell`)
+5. **Phase 2 ingestion: ranking & corrections** (`issue/ingest-ranking`)
+   - Design scoring/ranking logic for automated data corrections (AI/heuristic), integrate crawler outputs, and plan how to sanitize MP3 tags after confirmation.
+   - Acceptance: documentation or stub pipeline exists describing the ranking system, confidence thresholds, and update hooks for writing back to MP3 files. Actual implementation follows in later sprints.
+
+6. **Setup dashboard shell** (`issue/dashboard-shell`)
    - Create Django template with Tailwind/Alpine layout for cards/tiles, sample data placeholders, and links for metadata details.
-   - Acceptance: template renders without JS errors, matches requested layout inspiration.
+   - Acceptance: template renders without JS errors, matches requested layout inspiration, uses embedded art/placeholders.
 
-6. **Establish TDD pipeline** (`issue/tdd-pipeline`)
+7. **Establish TDD pipeline** (`issue/tdd-pipeline`)
    - Configure `pytest`, coverage requirement (≥50%), and write initial tests covering model + ingestion logic.
    - Acceptance: `pytest` passes locally, coverage report meets threshold.
 
-7. **Add GitHub automation & issue template** (`issue/github-automation`)
+8. **Add GitHub automation & issue template** (`issue/github-automation`)
    - Create `.github/workflows/test.yml` and `.github/ISSUE_TEMPLATE/music-task.md` per earlier constraints.
    - Acceptance: Workflow triggers on PR/push, template is available when creating issues.
 
 ## Clarifications needed
 - Confirm additional metadata fields (language variants, composer/lyricist combos, playback actor, era, mood) beyond title/artist/movie.
-- Do you want to track cover art files separately, or derive them from MP3 metadata/sidecar files?
+- Do you want to track cover art files separately, or derive them from MP3 metadata/sidecar files? (Current plan uses embedded art with placeholders.)
 - Are there specific languages/regional genres we must prioritize (Tamil, Telugu, Malayalam, Kannada, Kannada) vs. general inclusivity?
 - Should the ingestion job store LRC (lyrics) or only MP3 metadata for now?
 - How should we represent future crawler data (MusicBrainz/Wikipedia) — is there a preferred schema for linking external IDs?
 - Any naming conventions for automation roles (planner/manager/developer/tester) you want reflected in scripts or issue tags?
+- Do you want an explicit “phase 1: read tags and populate placeholders, phase 2: apply ranked corrections + tag updates” description documented elsewhere?
 
 Once you confirm the plan/issues/clarifications, I can (1) populate the issue templates and GitHub issues accordingly, (2) start wiring up the Django project structure, and (3) proceed with the first implementation task only after your approval. Let me know if anything should change before we move forward.
