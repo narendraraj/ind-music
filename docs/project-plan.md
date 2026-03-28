@@ -1,0 +1,95 @@
+# ind-music project plan
+
+## Summary
+- **Goal:** Build a Django 5.5 LTS-powered catalog for Indian movie MP3s with clean metadata, Celery-backed ingestion, and a Tailwind/Alpine.js dashboard inspired by Spotify’s cards/tiles.
+- **Phase 1 (current focus):** Document the domain, map the metadata keys, and design a Django data model plus ingestion scaffolding that can read the existing test files under `/home/clawdbot/nas/dev/music`. No code runs until the plan and issue backlog are agreed.
+- **Future phases:** Metadata enrichment (MusicBrainz/Wikipedia crawler), audio->wav+transcription pipeline, searching by transcript, player UI, and automation of roles (planner/manager/developer/tester) in CI/automation scripts.
+
+## Resources & Assumptions
+- **Repository:** `git@github.com:narendraraj/ind-music.git` (cloned via HTTPS as the workspace will eventually mirror this). Working directory: `/home/clawdbot/nas/dev/ind-music`.
+- **Sample data:** `~/nas/dev/music/` contains MP3 + LRC files for Indian movie songs; tags are inaccurate and need normalization.
+- **Stack:** Django 5.5, PostgreSQL 13 (dockerized), Celery for background bulk ingestion, Tailwind CSS + Alpine.js for the dashboard, Pytest + Coverage (≥50%) for TDD.
+- **Automation:** GitHub issues + issue templates (under `.github/ISSUE_TEMPLATE`), Docker Compose for services, and `.github/workflows` for CI.
+
+## Architecture overview
+
+### Backend (Django)
+- Create a Django project (5.5) with a dedicated app (e.g., `songs`).
+- Configure settings to talk to PostgreSQL 13 (via Docker Compose service) and Celery (RabbitMQ/Redis placeholder).
+- Expose management commands/Celery tasks to scan directories, parse MP3 metadata, and persist Song/Artist/Album records.
+- Build admin/editor views to inspect raw vs. cleaned metadata so future enrichment (MusicBrainz/Wikipedia) can run safely.
+
+### Data model (metadata-first)
+- Core entities: `Song`, `Artist`, `Movie`, `Album`, `Composer`, `Lyricist`, `Language`, `Genre`, `Tag`.
+- Store the raw file path, detected tags, a `metadata_status` enum (raw/parsed/confirmed), and pointers to future enrichment sources (wiki_url, musicbrainz_id).
+- Keep spaces for Indian-specific descriptors: regional language (Tamil, Telugu, Malayalam, Kannada, Hindi, etc.), film composer, singer(s), recording year (often same as movie release), and additional attributes (dance type, playback actor, era, mood).
+- Provide a `MetadataField`/`SongMetadata` table to store key/value pairs for new/unknown fields until the canonical model is expanded.
+- Track normalized `genre` vs. `subgenre` (e.g., playback singer vs. composer) for filtering in the UI.
+
+### Ingestion pipeline
+- Phase 1: local ingestion job (management command + Celery task stub) that walks `/home/clawdbot/nas/dev/music`, collects file names + basic tags, notes which keys are absent, and persists placeholder rows keyed by file path.
+- Phase 2: convert MP3→WAV/transcription + metadata crawler for MusicBrainz/Wikipedia; track `status` fields to mark readiness for UI/Player.
+- Use Celery (`app.tasks.ingest_mp3s`) to allow future bulk jobs for larger data sets, even though Phase 1 will just scan the test directory.
+
+### Frontend & Experience
+- Base Django template(s) augmented with Alpine.js + Tailwind CSS.
+- Dashboard with card/tile layout similar to Spotify (artist/album cards with cover art, playing cues, and metadata tiles).
+- Each card shows title, artist, movie, genre, and a clipped description; a details section lists composers/singers/mood with clickable chips.
+- Provide a “Library” grid, a “Now Exploring” spotlight card, and a metadata inspector panel for individual songs.
+- Later: integrate a lightweight audio player component (HTML5 + JS) and filtering/search tied to Django views.
+
+### Testing & TDD
+- Use `pytest` + `pytest-django` for backend tests with a coverage target of **≥50%**.
+- Start with model/ingestion tests (ensuring files produce expected placeholders) and expand to view/template + Celery tests.
+- Frontend tests can be manual/visual for now; unit tests for Alpine components when feasible.
+- Automate coverage reporting (e.g., `coverage run -m pytest && coverage report --fail-under=50`).
+
+### Infrastructure & Tooling (Docker + CI)
+- `docker-compose.yml` defines services: `web` (Django), `db` (Postgres 13), `worker` (Celery), and optionally `redis`/`rabbitmq` for Celery broker.
+- Use Docker volumes for Postgres data (aligns with requirement to use docker volume). Provide a `Makefile` or script for starting/stopping services.
+- `.github/workflows/test.yml` runs `pytest` + coverage on pushes/PRs; later add code formatting/linting.
+- `.github/ISSUE_TEMPLATE/music-task.md` to standardize new issues (summary, acceptance criteria, testing steps, automation role assignments).
+
+### Automation roles
+- Create scripts to act as roles (planner, developer, tester) by generating TODO lists, running tests, or posting statuses (e.g., `scripts/plan.sh`, `scripts/test.sh`).
+- Use GitHub issues/automations to assign each role an owner and track progress.
+
+## Issue backlog (draft)
+1. **Document metadata strategy** (`issue/metadata-keylist`)
+   - Record MP3 tag patterns, identify Indian-specific metadata keys, and decide how to interpret them.
+   - Output: a Markdown file with key/value maps and a `MetadataField` schema proposal.
+   - Acceptance: file exists, reviewed, and referenced in later implementation.
+
+2. **Bootstrap Django + PostgreSQL/Celery stack** (`issue/bootstrap-stack`)
+   - Init Django 5.5 project, configure Docker Compose with Postgres 13 + Celery backend, ensure migrations run.
+   - Acceptance: `docker-compose up --build` spins up services, backend responds on local port, DB accessible.
+
+3. **Create metadata models** (`issue/model-song-metadata`)
+   - Implement Django models for Song, Artist, Movie, Composer, Language, Genre, plus flexible key/value table.
+   - Acceptance: models cover metadata needs, migrations created, admin displays records.
+
+4. **Build MP3 ingestion scaffold** (`issue/ingest-mp3-files`)
+   - Management command/Celery task reads `/home/clawdbot/nas/dev/music`, records each file in DB with raw filename and missing keys.
+   - Acceptance: running the command populates placeholder rows, logs missing metadata keys, and can be re-run safely.
+
+5. **Setup dashboard shell** (`issue/dashboard-shell`)
+   - Create Django template with Tailwind/Alpine layout for cards/tiles, sample data placeholders, and links for metadata details.
+   - Acceptance: template renders without JS errors, matches requested layout inspiration.
+
+6. **Establish TDD pipeline** (`issue/tdd-pipeline`)
+   - Configure `pytest`, coverage requirement (≥50%), and write initial tests covering model + ingestion logic.
+   - Acceptance: `pytest` passes locally, coverage report meets threshold.
+
+7. **Add GitHub automation & issue template** (`issue/github-automation`)
+   - Create `.github/workflows/test.yml` and `.github/ISSUE_TEMPLATE/music-task.md` per earlier constraints.
+   - Acceptance: Workflow triggers on PR/push, template is available when creating issues.
+
+## Clarifications needed
+- Confirm additional metadata fields (language variants, composer/lyricist combos, playback actor, era, mood) beyond title/artist/movie.
+- Do you want to track cover art files separately, or derive them from MP3 metadata/sidecar files?
+- Are there specific languages/regional genres we must prioritize (Tamil, Telugu, Malayalam, Kannada, Kannada) vs. general inclusivity?
+- Should the ingestion job store LRC (lyrics) or only MP3 metadata for now?
+- How should we represent future crawler data (MusicBrainz/Wikipedia) — is there a preferred schema for linking external IDs?
+- Any naming conventions for automation roles (planner/manager/developer/tester) you want reflected in scripts or issue tags?
+
+Once you confirm the plan/issues/clarifications, I can (1) populate the issue templates and GitHub issues accordingly, (2) start wiring up the Django project structure, and (3) proceed with the first implementation task only after your approval. Let me know if anything should change before we move forward.
