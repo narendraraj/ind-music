@@ -54,11 +54,24 @@ class Command(BaseCommand):
         if not audio or not hasattr(audio, "tags") or not audio.tags:
             return {}
         cleaned = {}
+        def sanitize(item):
+            text = str(item)
+            data = text.encode("utf-8", "ignore")
+            data = data.replace(b"\x00", b"")
+            return data.decode("utf-8", "ignore")
+
         for key, value in audio.tags.items():
+            if ":" in key:
+                continue
             if isinstance(value, (list, tuple)):
-                cleaned[key] = [str(v) for v in value]
+                sanitized_list = [sanitize(v) for v in value]
+                sanitized_list = [entry for entry in sanitized_list if entry]
+                if sanitized_list:
+                    cleaned[key] = sanitized_list
             else:
-                cleaned[key] = str(value)
+                sanitized_value = sanitize(value)
+                if sanitized_value:
+                    cleaned[key] = sanitized_value
         return cleaned
 
     def _guess_title(self, metadata: dict, path: Path) -> str:
