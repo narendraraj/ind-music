@@ -7,6 +7,7 @@
   <title>ind-music dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.1/dist/tailwind.min.css" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.12.0/dist/cdn.min.js"></script>
+  <style>[x-cloak]{display:none!important;}</style>
 </head>
 <body class="bg-slate-900 text-slate-100">
   <main class="min-h-screen">
@@ -14,59 +15,112 @@
       <header class="grid md:grid-cols-[2fr,1fr] gap-6">
         <article class="bg-gradient-to-br from-cyan-600 to-slate-900 rounded-3xl p-6 shadow-xl">
           <p class="text-sm uppercase tracking-[0.3em] text-cyan-200">ind-music</p>
-          <h1 class="text-3xl font-semibold mt-3 tracking-tight">{{ highlight.title }}</h1>
-          <p class="text-slate-200 mt-2">{{ highlight.description }}</p>
-          <div class="mt-6 flex flex-wrap gap-3 items-center">
-            <span class="text-cyan-300">Artist:</span>
-            <strong class="text-white">{{ highlight.artist }}</strong>
-          </div>
+          <h1 class="text-3xl font-semibold mt-3 tracking-tight">{{ highlight.title if highlight else "Awaiting your library" }}</h1>
+          {% if highlight %}
+            <p class="text-slate-200 mt-2">{{ highlight.artist }}</p>
+            <div class="mt-4 flex flex-wrap gap-3 text-xs uppercase tracking-[0.3em] text-slate-200">
+              <span>{{ highlight.language }}</span>
+              <span>{{ highlight.status }}</span>
+              <span>{{ highlight.movie }}</span>
+            </div>
+            <div class="mt-4 space-y-2 text-sm text-slate-200">
+              <p>Missing metadata: {{ highlight.missing }}</p>
+              <p>Confidence: {{ highlight.confidence|floatformat:0 }}%</p>
+            </div>
+          {% else %}
+            <p class="text-slate-200 mt-2">Bring in songs and run the ingestion command to populate this view.</p>
+          {% endif %}
         </article>
-        <div class="grid gap-4">
+        <div class="space-y-4">
           <article class="bg-slate-800 rounded-3xl p-5 shadow-lg">
-            <p class="text-sm text-slate-400">Next action</p>
-            <p class="text-lg font-semibold mt-1">Run ingestion</p>
-            <p class="text-xs mt-2 text-slate-500">{{ tiles.0.meta }}</p>
+            <p class="text-sm text-slate-400">Ingestion status</p>
+            <p class="text-lg font-semibold mt-1">{{ ingestion_status }}</p>
+            <p class="text-xs mt-2 text-slate-500">Click a tile below to inspect the data.</p>
           </article>
           <article class="bg-slate-800 rounded-3xl p-5 shadow-lg">
-            <p class="text-sm text-slate-400">Audio pipeline</p>
-            <p class="text-lg font-semibold mt-1">Transcriptions soon</p>
-            <p class="text-xs mt-2 text-slate-500">{{ tiles.1.meta }}</p>
+            <p class="text-sm text-slate-400">Next action</p>
+            <p class="text-lg font-semibold mt-1">Enrich metadata</p>
+            <p class="text-xs mt-2 text-slate-500">Add missing tags, run ranking, and queue confirmations.</p>
           </article>
         </div>
       </header>
 
       <section class="grid md:grid-cols-3 gap-6">
         {% for tile in tiles %}
-          <article class="bg-slate-800 bg-opacity-60 border border-slate-700 rounded-3xl p-5 space-y-2 shadow-xl shadow-slate-800/50">
-            <h2 class="text-lg font-semibold text-white">{{ tile.title }}</h2>
-            <p class="text-4xl font-bold text-cyan-400">{{ tile.value }}</p>
-            <p class="text-sm text-slate-400">{{ tile.meta }}</p>
-          </article>
+        <article class="bg-slate-800 bg-opacity-60 border border-slate-700 rounded-3xl p-5 space-y-2 shadow-xl shadow-slate-800/50">
+          <h2 class="text-lg font-semibold text-white">{{ tile.title }}</h2>
+          <p class="text-4xl font-bold text-cyan-400">{{ tile.value }}</p>
+          <p class="text-sm text-slate-400">{{ tile.meta }}</p>
+        </article>
         {% endfor %}
       </section>
 
-      <section class="grid md:grid-cols-3 gap-4">
-        <div class="md:col-span-2 bg-slate-800 rounded-3xl p-6 space-y-4">
+      <section class="grid md:grid-cols-2 gap-4">
+        <article class="bg-slate-800 rounded-3xl p-6 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-xl font-semibold">Artist spotlight</h3>
-            <button data-js="toggle-details" data-target="#artist-details" class="text-xs uppercase tracking-[0.3em] text-cyan-300">Toggle info</button>
+            <h3 class="text-xl font-semibold">Language distribution</h3>
+            <p class="text-xs uppercase tracking-[0.3em] text-cyan-300">Top 4</p>
           </div>
-          <p class="text-slate-300">The dashboard will eventually show live cards for each song, album art, and metadata chips. For now, this placeholder mimics the layout we want when the POST / metadata tasks finish.</p>
-          <div id="artist-details" class="text-sm text-slate-400 hidden">
-            <p>Composer: TBD</p>
-            <p>Genre: Tamil, Playback</p>
-            <p>Mood: Scripting</p>
+          <ul class="space-y-3">
+            {% for language in language_stats %}
+            <li class="flex items-center justify-between text-sm text-slate-200">
+              <span>{{ language.language }}</span>
+              <span class="text-cyan-300">{{ language.count }} song{{ language.count|pluralize }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </article>
+        <article class="bg-slate-800 rounded-3xl p-6 space-y-3">
+          <h3 class="text-xl font-semibold">Live queue</h3>
+          <p class="text-sm text-slate-400">Latest tracks processed by ingestion ({{ tiles.0.value }} total).</p>
+          <div class="text-xs text-slate-500">Missing metadata details are shown per track below.</div>
+        </article>
+      </section>
+
+      <section class="space-y-4">
+        <header class="flex items-center justify-between">
+          <div>
+            <p class="text-sm uppercase tracking-[0.3em] text-slate-500">Recently scanned</p>
+            <h3 class="text-2xl font-semibold">Track spotlight</h3>
           </div>
-        </div>
-        <div class="bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-6 shadow-2xl shadow-cyan-700/40">
-          <p class="text-xs uppercase tracking-[0.3em] text-cyan-200">Status</p>
-          <p class="text-4xl font-bold text-cyan-400 mt-4">Waiting</p>
-          <p class="text-sm text-slate-400 mt-2">MP3 files tagged missing info</p>
+          <button class="px-4 py-2 rounded-full border border-slate-600 text-xs uppercase tracking-[0.3em] text-cyan-300">Refresh</button>
+        </header>
+        <div class="grid md:grid-cols-2 gap-4">
+          {% for song in recent_songs %}
+          <article x-data="{ showMissing: false }" class="bg-slate-800 rounded-3xl p-6 space-y-3 shadow-lg shadow-slate-900/40 border border-slate-700">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="text-lg font-semibold">{{ song.title }}</h4>
+                <p class="text-xs text-slate-400 mt-1">{{ song.artist }}</p>
+              </div>
+              <span class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ song.status }}</span>
+            </div>
+            <div class="text-xs text-slate-400 space-y-1">
+              <p>{{ song.movie }}</p>
+              <p>{{ song.language }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              {% for chip in song.chips %}
+              <span class="px-3 py-1 rounded-full border border-slate-600 text-xs text-slate-300">{{ chip }}</span>
+              {% endfor %}
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <button @click="showMissing = !showMissing" class="text-cyan-300">Toggle missing tags</button>
+              <span>{{ song.tag_count }} tag{{ song.tag_count|pluralize }}</span>
+            </div>
+            <div x-show="showMissing" class="text-xs text-slate-300 space-y-1" x-cloak>
+              <p>Missing: {{ song.missing }}</p>
+            </div>
+          </article>
+          {% empty %}
+          <article class="bg-slate-800 rounded-3xl p-6 text-sm text-slate-400">
+            No songs have been ingested yet. Add MP3s and run the ingestion command to populate this view.
+          </article>
+          {% endfor %}
         </div>
       </section>
     </section>
   </main>
-
   <script src="{% static 'songs/dashboard.js' %}"></script>
 </body>
 </html>
