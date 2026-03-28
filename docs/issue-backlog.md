@@ -13,7 +13,7 @@ Before writing code, these issues should be opened via the `.github/ISSUE_TEMPLA
 
 ## Phase 1 — Foundations
 3. **Bootstrap Django stack**
-   - Summary: Initialize Django 5.5 project under `src/`, configure Docker Compose (Postgres 13 + Celery broker), and confirm migrations run inside containers.
+   - Summary: Initialize Django 5.2 project under `src/`, configure Docker Compose (Postgres 14 + Celery broker), and confirm migrations run inside containers.
    - Acceptance: Web + DB + worker services start, `python manage.py check` inside container passes.
 
 4. **Define metadata models**

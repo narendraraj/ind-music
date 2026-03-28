@@ -43,3 +43,5 @@ node_modules/
 
 # Misc
 .DS_Store
+.coverage
+noname*.txt

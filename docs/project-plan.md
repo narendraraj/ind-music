@@ -13,14 +13,14 @@
 ## Resources & Assumptions
 - **Repository:** `git@github.com:narendraraj/ind-music.git` (cloned via HTTPS as the workspace will eventually mirror this). Working directory: `/home/clawdbot/nas/dev/ind-music`.
 - **Sample data:** `~/nas/dev/ind-music/music/` contains MP3 + LRC files for Indian movie songs (moved in-repo so the ingestion command can scan relative paths); tags are inaccurate and need normalization.
-- **Stack:** Django 5.5, PostgreSQL 13 (dockerized), Celery for background bulk ingestion, Tailwind CSS + Alpine.js for the dashboard, Pytest + Coverage (≥50%) for TDD.
+- **Stack:** Django 5.2 LTS, PostgreSQL 14 (dockerized), Celery for background bulk ingestion, Tailwind CSS + Alpine.js for the dashboard, Pytest + Coverage (≥50%) for TDD.
 - **Automation:** GitHub issues + issue templates (under `.github/ISSUE_TEMPLATE`), Docker Compose for services, and `.github/workflows` for CI.
 
 ## Architecture overview
 
 ### Backend (Django)
-- Create a Django project (5.5) with a dedicated app (e.g., `songs`).
-- Configure settings to talk to PostgreSQL 13 (via Docker Compose service) and Celery (RabbitMQ/Redis placeholder).
+- Create a Django project (5.2) with a dedicated app (e.g., `songs`).
+- Configure settings to talk to PostgreSQL 14 (via Docker Compose service) and Celery (RabbitMQ/Redis placeholder).
 - Expose management commands/Celery tasks to scan directories, parse MP3 metadata, and persist Song/Artist/Album records.
 - Build admin/editor views to inspect raw vs. cleaned metadata so future enrichment (MusicBrainz/Wikipedia) can run safely.
 
@@ -50,7 +50,7 @@
 - Automate coverage reporting (e.g., `coverage run -m pytest && coverage report --fail-under=50`).
 
 ### Infrastructure & Tooling (Docker + CI)
-- `docker-compose.yml` defines services: `web` (Django), `db` (Postgres 13), `worker` (Celery), and optionally `redis`/`rabbitmq` for Celery broker.
+- `docker-compose.yml` defines services: `web` (Django), `db` (Postgres 14), `worker` (Celery), and optionally `redis`/`rabbitmq` for Celery broker.
 - Use Docker volumes for Postgres data (aligns with requirement to use docker volume). Provide a `Makefile` or script for starting/stopping services.
 - `.github/workflows/test.yml` runs `pytest` + coverage on pushes/PRs; later add code formatting/linting.
 - `.github/ISSUE_TEMPLATE/music-task.md` to standardize new issues (summary, acceptance criteria, testing steps, automation role assignments).

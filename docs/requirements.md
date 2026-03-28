@@ -10,7 +10,7 @@ Capture clean, rich metadata for Indian movie MP3s, expose it via a Django 5.2 L
 4. **Dashboard:** Provide Spotify-like cards/tiles showing artwork, album info, artists, and song metadata details. Dashboards live in Django templates with Alpine.js interactivity and Tailwind styling.
 5. **Player preview (later):** HTML5 audio playback for each song, with controls surfaced in the dashboard.
 6. **Testing:** Use `pytest` + `coverage`, enforcing a minimum 50% coverage target. Tests should cover models, ingestion logic, Celery tasks, and templates where possible.
-7. **CI/automation:** Docker Compose orchestrates `web`, `db` (Postgres 13), `worker` (Celery), and any broker (Redis/RabbitMQ). `.github/workflows/test.yml` runs tests and coverage.
+7. **CI/automation:** Docker Compose orchestrates `web`, `db` (Postgres 14), `worker` (Celery), and any broker (Redis/RabbitMQ). `.github/workflows/test.yml` runs tests and coverage.
 8. **Issue tracking:** Use `.github/ISSUE_TEMPLATE/music-task.md` to create structured issues for every work item (planner/developer/tester roles defined there).
 
 ## Non-functional requirements
@@ -21,7 +21,7 @@ Capture clean, rich metadata for Indian movie MP3s, expose it via a Django 5.2 L
 - **Observability:** Logs should report missing fields, ingestion results, and ranking confidence so humans can audit automated updates.
 
 ## Constraints & dependencies
-- PostgreSQL 13 in Docker with a persistent volume (aligns with the "PostgreSQL 3" requirement).
+- PostgreSQL 14 in Docker with a persistent volume (aligns with the "PostgreSQL 3" requirement).
 - Celery worker + broker (Redis or RabbitMQ) in Docker; tasks will be stubbed for Phase 1 and expanded later.
 - Tailwind CSS + Alpine.js for the frontend; minimal JS bundling required (no heavy frameworks) to keep tokens/complexity low.
 - Optional future dependencies: musicbrainzngs, Wikipedia crawler libraries, speech-to-text/transcription service (Phases 2+).

@@ -12,7 +12,7 @@
    - Future ranking tasks (Phase 2) aggregate AI/crawler signals, decide on corrections via scoring, and push updates back to both the DB and the MP3 tag stores.
 
 3. **PostgreSQL + Celery broker**
-   - Docker Compose defines `db` (Postgres 13) and `broker` (Redis or RabbitMQ) services with volumes.
+   - Docker Compose defines `db` (Postgres 14) and `broker` (Redis or RabbitMQ) services with volumes.
    - Celery (`worker`) uses the broker and points to Django settings for task discovery.
    - Database migrations and test fixtures run via `docker-compose run web python manage.py migrate` or similar.
 
