@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:13
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ind_music}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    networks:
+      - ind-music
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "no"]
+    networks:
+      - ind-music
+
+  web:
+    build: .
+    command: ["gunicorn", "src.wsgi:application", "--bind", "0.0.0.0:8000"]
+    volumes:
+      - .:/code
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - ind-music
+
+  worker:
+    build: .
+    command: ["celery", "-A", "src", "worker", "--loglevel=info"]
+    volumes:
+      - .:/code
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - ind-music
+
+volumes:
+  postgres_data:
+
+networks:
+  ind-music:
+    driver: bridge

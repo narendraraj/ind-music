@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+*.log
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtualenvs
+.venv/
+venv/
+ENV/
+env/
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+
+# Environment
+.env
+.env.*
+
+# Docker
+*.pid
+*.sock
+
+# IDEs
+.vscode/
+.idea/
+
+# Music assets (kept locally)
+music/**/*.mp3
+music/**/*.lrc
+music/**/*.wav
+
+# Node
+node_modules/
+
+# Misc
+.DS_Store
