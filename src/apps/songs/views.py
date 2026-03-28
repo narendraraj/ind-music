@@ -1,13 +1,8 @@
-from django.db import models
-from django.db.models import Count, Func
+from collections import Counter
+
 from django.shortcuts import render
 
 from .models import MetadataStatus, Song
-
-
-class JsonbArrayLength(Func):
-    function = "JSONB_ARRAY_LENGTH"
-    output_field = models.IntegerField()
 
 
 def _artist_display(song: Song) -> str:
@@ -49,22 +44,23 @@ def dashboard_view(request):
         .prefetch_related("singers", "composers", "lyricists")
         .order_by("-created_at")
     )
-    total_songs = base_queryset.count()
-    missing_count = (
-        Song.objects.annotate(missing_length=JsonbArrayLength("missing_fields"))
-        .filter(missing_length__gt=0)
-        .count()
-    )
-    high_confidence = Song.objects.filter(confidence_score__gte=80).count()
-    confirmed_count = Song.objects.filter(metadata_status=MetadataStatus.CONFIRMED).count()
-    queued_count = Song.objects.filter(metadata_status=MetadataStatus.QUEUED).count()
+    all_songs = list(base_queryset)
+    total_songs = len(all_songs)
+    missing_count = sum(1 for song in all_songs if song.missing_fields)
+    high_confidence = sum(1 for song in all_songs if song.confidence_score >= 80)
+    confirmed_count = sum(1 for song in all_songs if song.metadata_status == MetadataStatus.CONFIRMED)
+    queued_count = sum(1 for song in all_songs if song.metadata_status == MetadataStatus.QUEUED)
 
-    language_breakdown = (
-        Song.objects.values("language__name")
-        .annotate(count=Count("pk"))
-        .order_by("-count")
-    )
+    from collections import Counter
+
+    language_counter = Counter(song.language.name if song.language else "Unknown" for song in all_songs)
     language_stats = [
+        {"language": name, "count": count}
+        for name, count in language_counter.most_common(4)
+    ]
+    if not language_stats:
+        language_stats = [{"language": "Not set", "count": 0}]
+*** End Patch    language_stats = [
         {
             "language": entry["language__name"] or "Unknown",
             "count": entry["count"],

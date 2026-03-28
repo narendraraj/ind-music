@@ -15,8 +15,8 @@
       <header class="grid md:grid-cols-[2fr,1fr] gap-6">
         <article class="bg-gradient-to-br from-cyan-600 to-slate-900 rounded-3xl p-6 shadow-xl">
           <p class="text-sm uppercase tracking-[0.3em] text-cyan-200">ind-music</p>
-          <h1 class="text-3xl font-semibold mt-3 tracking-tight">{{ highlight.title if highlight else "Awaiting your library" }}</h1>
           {% if highlight %}
+            <h1 class="text-3xl font-semibold mt-3 tracking-tight">{{ highlight.title }}</h1>
             <p class="text-slate-200 mt-2">{{ highlight.artist }}</p>
             <div class="mt-4 flex flex-wrap gap-3 text-xs uppercase tracking-[0.3em] text-slate-200">
               <span>{{ highlight.language }}</span>
@@ -28,6 +28,7 @@
               <p>Confidence: {{ highlight.confidence|floatformat:0 }}%</p>
             </div>
           {% else %}
+            <h1 class="text-3xl font-semibold mt-3 tracking-tight">Awaiting your library</h1>
             <p class="text-slate-200 mt-2">Bring in songs and run the ingestion command to populate this view.</p>
           {% endif %}
         </article>
