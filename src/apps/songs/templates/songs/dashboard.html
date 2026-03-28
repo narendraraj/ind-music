@@ -11,31 +11,53 @@
 </head>
 <body class="bg-slate-900 text-slate-100">
   <main class="min-h-screen">
-    <section class="max-w-6xl mx-auto px-4 py-10 space-y-8">
-      <header class="grid md:grid-cols-[2fr,1fr] gap-6">
+    <section x-data="dashboardState()" x-init="init()" class="max-w-6xl mx-auto px-4 py-10 space-y-8">
+      <header class="grid lg:grid-cols-[1.3fr,1fr] gap-6">
         <article class="bg-gradient-to-br from-cyan-600 to-slate-900 rounded-3xl p-6 shadow-xl">
           <p class="text-sm uppercase tracking-[0.3em] text-cyan-200">ind-music</p>
-          {% if highlight %}
-            <h1 class="text-3xl font-semibold mt-3 tracking-tight">{{ highlight.title }}</h1>
-            <p class="text-slate-200 mt-2">{{ highlight.artist }}</p>
-            <div class="mt-4 flex flex-wrap gap-3 text-xs uppercase tracking-[0.3em] text-slate-200">
-              <span>{{ highlight.language }}</span>
-              <span>{{ highlight.status }}</span>
-              <span>{{ highlight.movie }}</span>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <span class="text-xs uppercase tracking-[0.3em] text-white/60">Live queue</span>
+            <span class="px-2 py-1 rounded-full bg-white/10 text-xs uppercase tracking-[0.3em] text-cyan-200">{{ tiles.0.value }} tracks</span>
+          </div>
+          <div class="mt-5 grid lg:grid-cols-[2fr,1fr] gap-4">
+            <div>
+              <template x-if="currentSong.title">
+                <h1 class="text-3xl font-semibold tracking-tight" x-text="currentSong.title"></h1>
+              </template>
+              <template x-if="!currentSong.title">
+                <h1 class="text-3xl font-semibold tracking-tight">Awaiting your library</h1>
+              </template>
+              <p class="text-slate-200 mt-2" x-text="currentSong.artist || 'Various Artists'"></p>
+              <div class="mt-3 flex flex-wrap gap-2 text-xs uppercase tracking-[0.3em] text-slate-200">
+                <span x-text="currentSong.language || 'Unspecified'"></span>
+                <span x-text="currentSong.status || 'Raw'"></span>
+                <span x-text="currentSong.movie || 'Unknown film'"></span>
+              </div>
             </div>
-            <div class="mt-4 space-y-2 text-sm text-slate-200">
-              <p>Missing metadata: {{ highlight.missing }}</p>
-              <p>Confidence: {{ highlight.confidence|floatformat:0 }}%</p>
+            <div class="grid gap-2 text-xs">
+              <div class="px-3 py-2 rounded-2xl bg-slate-800 bg-opacity-70 text-right">
+                <p class="text-slate-400">Confidence</p>
+                <p class="text-lg font-semibold text-cyan-300" x-text="Math.round(currentSong.confidence || 0) + '%'" ></p>
+              </div>
+              <div class="px-3 py-2 rounded-2xl bg-slate-800 bg-opacity-70 text-right">
+                <p class="text-slate-400">Missing tags</p>
+                <p class="text-lg font-semibold text-white" x-text="currentSong.missing || 'None'"></p>
+              </div>
             </div>
-          {% else %}
-            <h1 class="text-3xl font-semibold mt-3 tracking-tight">Awaiting your library</h1>
-            <p class="text-slate-200 mt-2">Bring in songs and run the ingestion command to populate this view.</p>
-          {% endif %}
+          </div>
+          <div class="mt-5 bg-slate-900/50 border border-slate-700 rounded-3xl p-4 shadow-inner">
+            <div class="flex items-center justify-between text-xs uppercase tracking-[0.3em] text-slate-400">
+              <span>Now playing</span>
+              <span x-text="currentSong.tag_count + ' tags'"></span>
+            </div>
+            <audio x-ref="player" class="w-full mt-3 rounded-2xl bg-slate-800" controls :src="audioSrc(currentSong)"></audio>
+            <p class="mt-2 text-xs text-slate-400" x-text="currentSong.language ? 'Language: ' + currentSong.language : 'Set a language for better filtering' "></p>
+          </div>
         </article>
         <div class="space-y-4">
           <article class="bg-slate-800 rounded-3xl p-5 shadow-lg">
             <p class="text-sm text-slate-400">Ingestion status</p>
-            <p class="text-lg font-semibold mt-1">{{ ingestion_status }}</p>
+            <p class="text-lg font-semibold mt-1" x-text="ingestionStatus"></p>
             <p class="text-xs mt-2 text-slate-500">Click a tile below to inspect the data.</p>
           </article>
           <article class="bg-slate-800 rounded-3xl p-5 shadow-lg">
@@ -88,7 +110,7 @@
         </header>
         <div class="grid md:grid-cols-2 gap-4">
           {% for song in recent_songs %}
-          <article x-data="{ showMissing: false }" class="bg-slate-800 rounded-3xl p-6 space-y-3 shadow-lg shadow-slate-900/40 border border-slate-700">
+          <article x-data="{ showMissing: false }" @click="selectSong(song)" :class="{'border-cyan-500 bg-slate-700': isActive(song)}" class="bg-slate-800 rounded-3xl p-6 space-y-3 shadow-lg shadow-slate-900/40 border border-slate-700 transition-all duration-200 hover:-translate-y-1" style="cursor: pointer;">
             <div class="flex items-center justify-between">
               <div>
                 <h4 class="text-lg font-semibold">{{ song.title }}</h4>
@@ -106,7 +128,7 @@
               {% endfor %}
             </div>
             <div class="flex items-center justify-between text-xs text-slate-400">
-              <button @click="showMissing = !showMissing" class="text-cyan-300">Toggle missing tags</button>
+              <button @click.stop="showMissing = !showMissing" class="text-cyan-300">Toggle missing tags</button>
               <span>{{ song.tag_count }} tag{{ song.tag_count|pluralize }}</span>
             </div>
             <div x-show="showMissing" class="text-xs text-slate-300 space-y-1" x-cloak>
@@ -122,6 +144,42 @@
       </section>
     </section>
   </main>
+  {{ highlight|json_script:"highlight-data" }}
+  {{ recent_songs|json_script:"recent-songs-data" }}
+  <script>
+    function dashboardState() {
+      const highlightRaw = document.getElementById("highlight-data");
+      const recentRaw = document.getElementById("recent-songs-data");
+      const highlight = highlightRaw ? JSON.parse(highlightRaw.textContent) : null;
+      const recent = recentRaw ? JSON.parse(recentRaw.textContent) : [];
+      return {
+        recentSongs: recent,
+        currentSong: highlight && Object.keys(highlight).length ? highlight : (recent[0] || {}),
+        ingestionStatus: "{{ ingestion_status|escapejs }}",
+        init() {
+          if (!this.currentSong.title && this.recentSongs.length) {
+            this.currentSong = this.recentSongs[0];
+          }
+        },
+        selectSong(song) {
+          this.currentSong = song;
+          if (this.$refs.player) {
+            this.$refs.player.pause();
+            this.$refs.player.load();
+            this.$refs.player.play();
+          }
+        },
+        isActive(song) {
+          return this.currentSong.file_path && song.file_path === this.currentSong.file_path;
+        },
+        audioSrc(song) {
+          if (!song || !song.file_path) return "";
+          const safePath = song.file_path.replace("../", "");
+          return `/static/${safePath}`;
+        },
+      };
+    }
+  </script>
   <script src="{% static 'songs/dashboard.js' %}"></script>
 </body>
 </html>

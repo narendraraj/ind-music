@@ -61,7 +61,7 @@ def dashboard_view(request):
 
     recent_songs = list(base_queryset[:6])
     recent_data = [_serialize_song(song) for song in recent_songs]
-    highlight_song = recent_data[0] if recent_data else None
+    highlight_song = recent_data[0] if recent_data else {}
     ingestion_status = (
         f"Last ingested {recent_songs[0].created_at:%b %-d %H:%M}"
         if recent_songs
